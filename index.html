@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TodoFlow</title>
+<style>
+  :root{
+    --bg:#0f1117;
+    --panel:#171a23;
+    --panel2:#1e2230;
+    --border:#2a2f3f;
+    --text:#e8eaf0;
+    --sub:#8b90a3;
+    --accent:#6c8cff;
+    --accent2:#ff6c8c;
+    --accent3:#6cffb0;
+    --danger:#ff5c5c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Pretendard,Roboto,sans-serif;
+    background:radial-gradient(circle at 20% -10%, #1b2036 0%, var(--bg) 55%);
+    color:var(--text);
+    min-height:100vh;
+    padding:32px 24px 60px;
+  }
+  header{
+    max-width:1100px;
+    margin:0 auto 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  h1{
+    font-size:24px;
+    margin:0;
+    letter-spacing:-0.02em;
+  }
+  h1 span{color:var(--accent);}
+  .stats{
+    display:flex;
+    gap:16px;
+    font-size:13px;
+    color:var(--sub);
+  }
+  .stats b{color:var(--text);font-size:16px;}
+  .add-row{
+    max-width:1100px;
+    margin:0 auto 24px;
+    display:flex;
+    gap:8px;
+  }
+  .add-row input{
+    flex:1;
+    padding:12px 14px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:var(--text);
+    font-size:14px;
+    outline:none;
+  }
+  .add-row input:focus{border-color:var(--accent);}
+  .add-row select{
+    padding:12px 10px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:var(--text);
+    font-size:13px;
+  }
+  .add-row button{
+    padding:12px 20px;
+    background:var(--accent);
+    border:none;
+    border-radius:10px;
+    color:#0b0d13;
+    font-weight:600;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .add-row button:hover{filter:brightness(1.1);}
+  .board{
+    max-width:1100px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:16px;
+  }
+  .col{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px;
+    min-height:400px;
+    display:flex;
+    flex-direction:column;
+  }
+  .col-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+    padding:0 4px;
+  }
+  .col-title{
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  .col[data-status="todo"] .col-title{color:var(--accent);}
+  .col[data-status="doing"] .col-title{color:var(--accent2);}
+  .col[data-status="done"] .col-title{color:var(--accent3);}
+  .count{
+    font-size:12px;
+    color:var(--sub);
+    background:var(--panel2);
+    padding:2px 8px;
+    border-radius:20px;
+  }
+  .cards{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-height:60px;
+  }
+  .cards.dragover{
+    background:rgba(108,140,255,0.06);
+    border-radius:10px;
+  }
+  .card{
+    background:var(--panel2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px;
+    cursor:grab;
+    position:relative;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover{border-color:var(--accent);}
+  .card.dragging{opacity:0.4;}
+  .card-text{
+    font-size:14px;
+    line-height:1.4;
+    word-break:break-word;
+    padding-right:20px;
+  }
+  .card.done .card-text{
+    text-decoration:line-through;
+    color:var(--sub);
+  }
+  .card-meta{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:8px;
+  }
+  .tag{
+    font-size:10px;
+    padding:2px 7px;
+    border-radius:6px;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  .tag.low{background:#1e3a2e;color:#6cffb0;}
+  .tag.med{background:#3a341e;color:#ffd76c;}
+  .tag.high{background:#3a1e1e;color:#ff6c6c;}
+  .del-btn{
+    position:absolute;
+    top:8px;
+    right:8px;
+    background:none;
+    border:none;
+    color:var(--sub);
+    cursor:pointer;
+    font-size:14px;
+    line-height:1;
+    padding:2px 4px;
+    border-radius:4px;
+  }
+  .del-btn:hover{color:var(--danger);background:rgba(255,92,92,0.1);}
+  .empty-hint{
+    color:var(--sub);
+    font-size:12px;
+    text-align:center;
+    padding:20px 0;
+  }
+  @media (max-width:720px){
+    .board{grid-template-columns:1fr;}
+    .add-row{flex-wrap:wrap;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Todo<span>Flow</span></h1>
+  <div class="stats">
+    <div>전체 <b id="statTotal">0</b></div>
+    <div>완료 <b id="statDone">0</b></div>
+  </div>
+</header>
+
+<div class="add-row">
+  <input id="taskInput" type="text" placeholder="할 일을 입력하고 Enter..." maxlength="120">
+  <select id="prioritySelect">
+    <option value="low">낮음</option>
+    <option value="med" selected>보통</option>
+    <option value="high">높음</option>
+  </select>
+  <button id="addBtn">추가</button>
+</div>
+
+<div class="board">
+  <div class="col" data-status="todo">
+    <div class="col-head">
+      <div class="col-title">할 일</div>
+      <div class="count" id="count-todo">0</div>
+    </div>
+    <div class="cards" data-status="todo"></div>
+  </div>
+  <div class="col" data-status="doing">
+    <div class="col-head">
+      <div class="col-title">진행 중</div>
+      <div class="count" id="count-doing">0</div>
+    </div>
+    <div class="cards" data-status="doing"></div>
+  </div>
+  <div class="col" data-status="done">
+    <div class="col-head">
+      <div class="col-title">완료</div>
+      <div class="count" id="count-done">0</div>
+    </div>
+    <div class="cards" data-status="done"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "todoflow.tasks.v1";
+let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+const taskInput = document.getElementById("taskInput");
+const prioritySelect = document.getElementById("prioritySelect");
+const addBtn = document.getElementById("addBtn");
+const columns = document.querySelectorAll(".cards");
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function addTask(){
+  const text = taskInput.value.trim();
+  if(!text) return;
+  tasks.push({
+    id: uid(),
+    text,
+    status: "todo",
+    priority: prioritySelect.value
+  });
+  taskInput.value = "";
+  save();
+  render();
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function moveTask(id, status){
+  const t = tasks.find(t => t.id === id);
+  if(t) t.status = status;
+  save();
+  render();
+}
+
+function render(){
+  columns.forEach(col => col.innerHTML = "");
+  const byStatus = {todo:[], doing:[], done:[]};
+  tasks.forEach(t => byStatus[t.status].push(t));
+
+  ["todo","doing","done"].forEach(status => {
+    document.getElementById("count-" + status).textContent = byStatus[status].length;
+    const col = document.querySelector(`.cards[data-status="${status}"]`);
+    if(byStatus[status].length === 0){
+      const hint = document.createElement("div");
+      hint.className = "empty-hint";
+      hint.textContent = "카드를 여기로 드래그하세요";
+      col.appendChild(hint);
+    }
+    byStatus[status].forEach(t => col.appendChild(renderCard(t)));
+  });
+
+  document.getElementById("statTotal").textContent = tasks.length;
+  document.getElementById("statDone").textContent = byStatus.done.length;
+}
+
+function renderCard(t){
+  const card = document.createElement("div");
+  card.className = "card" + (t.status === "done" ? " done" : "");
+  card.draggable = true;
+  card.dataset.id = t.id;
+
+  const del = document.createElement("button");
+  del.className = "del-btn";
+  del.textContent = "✕";
+  del.onclick = () => deleteTask(t.id);
+
+  const text = document.createElement("div");
+  text.className = "card-text";
+  text.textContent = t.text;
+
+  const meta = document.createElement("div");
+  meta.className = "card-meta";
+  const tag = document.createElement("span");
+  tag.className = "tag " + t.priority;
+  tag.textContent = t.priority === "low" ? "낮음" : t.priority === "med" ? "보통" : "높음";
+  meta.appendChild(tag);
+
+  card.appendChild(del);
+  card.appendChild(text);
+  card.appendChild(meta);
+
+  card.addEventListener("dragstart", e => {
+    card.classList.add("dragging");
+    e.dataTransfer.setData("text/plain", t.id);
+  });
+  card.addEventListener("dragend", () => card.classList.remove("dragging"));
+
+  return card;
+}
+
+columns.forEach(col => {
+  col.addEventListener("dragover", e => {
+    e.preventDefault();
+    col.classList.add("dragover");
+  });
+  col.addEventListener("dragleave", () => col.classList.remove("dragover"));
+  col.addEventListener("drop", e => {
+    e.preventDefault();
+    col.classList.remove("dragover");
+    const id = e.dataTransfer.getData("text/plain");
+    moveTask(id, col.dataset.status);
+  });
+});
+
+addBtn.addEventListener("click", addTask);
+taskInput.addEventListener("keydown", e => {
+  if(e.key === "Enter") addTask();
+});
+
+render();
+</script>
+</body>
+</html>
